@@ -3,53 +3,95 @@
 <head>
 <meta charset="UTF-8">
 <title>Text to Speech</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <style>
 body{
-  background:#111;
-  color:#fff;
+  margin:0;
   font-family:Arial;
+  background:linear-gradient(135deg,#141e30,#243b55);
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  height:100vh;
+}
+
+.card{
+  background:#fff;
+  width:95%;
+  max-width:600px;
+  padding:30px;
+  border-radius:15px;
+  box-shadow:0 10px 30px rgba(0,0,0,0.3);
   text-align:center;
-  padding:40px;
 }
+
+h2{
+  color:#333;
+}
+
 textarea{
-  width:90%;
-  height:120px;
-  padding:10px;
-  border-radius:8px;
-  border:none;
+  width:100%;
+  height:180px;   /* Bigger textbox */
+  padding:15px;
+  border-radius:10px;
+  border:1px solid #ccc;
+  font-size:16px;
+  resize:none;
 }
+
 button{
-  padding:10px 20px;
-  margin:10px;
+  margin-top:15px;
+  padding:12px 25px;
   border:none;
   border-radius:8px;
-  background:#00c3ff;
-  color:#fff;
   cursor:pointer;
+  font-size:15px;
 }
-button:hover{
-  background:#0099cc;
+
+.generate{
+  background:#007bff;
+  color:white;
+}
+
+.generate:disabled{
+  background:gray;
+  cursor:not-allowed;
+}
+
+.download{
+  background:#28a745;
+  color:white;
+  display:none;
+}
+
+#status{
+  margin-top:10px;
+  font-size:14px;
+  color:#007bff;
 }
 audio{
   margin-top:20px;
-  width:90%;
+  width:100%;
 }
 </style>
 
 </head>
+
 <body>
 
-<h2>OpenAI Text to Speech</h2>
+<div class="card">
+  <h2>OpenAI Text to Speech</h2>
 
-<textarea id="text" placeholder="Yaha text likho..."></textarea>
-<br>
+  <textarea id="text" placeholder="Enter your text here..."></textarea>
 
-<button onclick="gen()">Generate</button>
-<button id="downloadBtn" style="display:none;">Download</button>
+  <button class="generate" id="generateBtn" onclick="gen()">Generate</button>
+  <button class="download" id="downloadBtn">Download</button>
 
-<br>
-<audio id="player" controls></audio>
+  <div id="status"></div>
+
+  <audio id="player" controls></audio>
+</div>
 
 <script>
 
@@ -57,27 +99,46 @@ let audioBlob;
 
 async function gen(){
 
-  const r = await fetch("/api/tts",{
-    method:"POST",
-    headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({text:document.getElementById("text").value})
-  });
+  const textValue = document.getElementById("text").value.trim();
+  if(!textValue){
+    alert("Please enter some text.");
+    return;
+  }
 
-  audioBlob = await r.blob();
+  const btn = document.getElementById("generateBtn");
+  const status = document.getElementById("status");
 
-  const url = URL.createObjectURL(audioBlob);
-  document.getElementById("player").src = url;
+  btn.disabled = true;
+  status.innerText = "Processing... Please wait ⏳";
 
-  document.getElementById("downloadBtn").style.display="inline-block";
+  try{
+
+    const r = await fetch("/api/tts",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({text:textValue})
+    });
+
+    audioBlob = await r.blob();
+    const url = URL.createObjectURL(audioBlob);
+
+    document.getElementById("player").src = url;
+    document.getElementById("downloadBtn").style.display="inline-block";
+
+    status.innerText = "Audio generated successfully ✅";
+
+  }catch(error){
+    status.innerText = "Error generating audio ❌";
+  }
+
+  btn.disabled = false;
 }
 
 document.getElementById("downloadBtn").addEventListener("click",function(){
-
   const a = document.createElement("a");
   a.href = URL.createObjectURL(audioBlob);
   a.download = "tts-audio.mp3";
   a.click();
-
 });
 
 </script>
